@@ -6,3 +6,6 @@ export * from './client.js';
 export * from './worker.js';
 export * from './scheduler.js';
 export * from './sdk/define.js';
+export * from './ai/provider.js';
+export * from './ai/agent.js';
+export * from './ai/support-ticket.js';
