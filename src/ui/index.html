@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Workflow Timeline</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: #f6f7f9;
+        color: #17202a;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) 3fr;
+        gap: 16px;
+      }
+      @media (max-width: 700px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        background: #fff;
+        border: 1px solid #dde1e6;
+        border-radius: 8px;
+        padding: 12px;
+        min-width: 0;
+      }
+      button,
+      input {
+        font: inherit;
+        padding: 6px 10px;
+      }
+      #list button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin: 4px 0;
+        overflow-wrap: anywhere;
+      }
+      li {
+        margin: 6px 0;
+      }
+      pre {
+        margin: 2px 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: #566;
+      }
+      #approval {
+        border-left: 4px solid #d97706;
+        padding-left: 10px;
+      }
+      #error {
+        color: #b91c1c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Workflow Timeline</h1>
+    <p>
+      <input id="key" type="password" placeholder="API key" /> <button id="load">Load</button>
+      <button id="new">Start sample ticket</button> <span id="error"></span>
+    </p>
+    <main>
+      <section>
+        <h2>Workflows</h2>
+        <div id="list"></div>
+      </section>
+      <section>
+        <h2 id="title">Select a workflow</h2>
+        <div id="approval" hidden>
+          <p><b>Draft waiting for approval</b></p>
+          <pre id="draft"></pre>
+          <button id="yes">Approve</button> <button id="no">Reject</button>
+        </div>
+        <ol id="events"></ol>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let selected, abort;
+      const headers = () => ({ 'x-api-key': $('key').value, 'content-type': 'application/json' });
+      const show = (e) => {
+        $('error').textContent = e ? e.message : '';
+      };
+
+      async function api(path, body) {
+        const res = await fetch(path, {
+          method: body ? 'POST' : 'GET',
+          headers: headers(),
+          body: body && JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        return data;
+      }
+
+      async function load() {
+        const list = await api('/workflows');
+        $('list').replaceChildren(
+          ...list.map((w) => {
+            const b = document.createElement('button');
+            b.textContent = w.status + ' · ' + w.id;
+            b.onclick = () => open(w.id).catch(show);
+            return b;
+          }),
+        );
+      }
+
+      async function refresh() {
+        const wf = await api('/workflows/' + encodeURIComponent(selected));
+        $('title').textContent = wf.id + ' — ' + wf.status;
+        $('approval').hidden = !wf.pendingApproval;
+        $('draft').textContent = wf.pendingApproval ? wf.pendingApproval.draft : '';
+      }
+
+      function add(event) {
+        const li = document.createElement('li');
+        const detail = document.createElement('pre');
+        const { type, at, ...rest } = event;
+        li.textContent = new Date(at).toLocaleTimeString() + '  ' + type;
+        detail.textContent = JSON.stringify(rest).slice(0, 300);
+        li.append(detail);
+        $('events').append(li);
+      }
+
+      async function open(id) {
+        abort?.abort();
+        abort = new AbortController();
+        selected = id;
+        $('events').replaceChildren();
+        await refresh();
+        // fetch instead of EventSource, because EventSource cannot send the API key header.
+        const res = await fetch('/workflows/' + encodeURIComponent(id) + '/events', {
+          headers: headers(),
+          signal: abort.signal,
+        });
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop();
+          for (const block of blocks) {
+            const data = block.split('\n').find((l) => l.startsWith('data: '));
+            if (data && !block.startsWith('event: end')) add(JSON.parse(data.slice(6)));
+          }
+          await refresh();
+        }
+        await load();
+      }
+
+      async function decide(approved) {
+        await api('/workflows/' + encodeURIComponent(selected) + '/approve', {
+          approved,
+          by: 'web-ui',
+        });
+        $('approval').hidden = true;
+      }
+
+      $('load').onclick = () =>
+        load()
+          .then(() => show())
+          .catch(show);
+      $('yes').onclick = () => decide(true).catch(show);
+      $('no').onclick = () => decide(false).catch(show);
+      $('new').onclick = async () => {
+        try {
+          const { id } = await api('/workflows', {
+            type: 'support-ticket-agent',
+            input: {
+              ticketId: 'T-' + Date.now(),
+              customerEmail: 'asha@example.com',
+              text: 'I was charged twice for ORD-42, please refund.',
+            },
+          });
+          await load();
+          show();
+          await open(id);
+        } catch (e) {
+          if (e.name !== 'AbortError') show(e);
+        }
+      };
+    </script>
+  </body>
+</html>
