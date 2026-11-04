@@ -9,3 +9,4 @@ export * from './sdk/define.js';
 export * from './ai/provider.js';
 export * from './ai/agent.js';
 export * from './ai/support-ticket.js';
+export * from './api/server.js';
