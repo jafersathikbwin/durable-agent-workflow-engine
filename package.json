@@ -8,7 +8,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --no-file-parallelism",
-    "demo": "tsx examples/order.ts"
+    "demo": "tsx examples/order.ts",
+    "api": "tsx src/main-api.ts",
+    "worker": "tsx src/main-worker.ts"
   },
   "dependencies": {
     "pg": "^8.13.0",
