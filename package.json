@@ -11,7 +11,9 @@
     "demo": "tsx examples/order.ts",
     "api": "tsx src/main-api.ts",
     "worker": "tsx src/main-worker.ts",
-    "ticket": "tsx examples/ticket.ts"
+    "ticket": "tsx examples/ticket.ts",
+    "chaos": "tsx scripts/chaos.ts",
+    "load": "tsx scripts/load.ts"
   },
   "dependencies": {
     "pg": "^8.13.0",
