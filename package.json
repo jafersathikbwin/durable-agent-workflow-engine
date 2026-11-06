@@ -12,6 +12,9 @@
     "api": "tsx src/main-api.ts",
     "worker": "tsx src/main-worker.ts",
     "ticket": "tsx examples/ticket.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "chaos": "tsx scripts/chaos.ts",
     "load": "tsx scripts/load.ts"
   },
@@ -29,6 +32,10 @@
     "@types/pg": "^8.11.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.0",
+    "typescript-eslint": "^8.18.0"
   }
 }
