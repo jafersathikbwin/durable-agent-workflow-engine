@@ -1,0 +1,5 @@
+global: { scrape_interval: 5s }
+scrape_configs:
+  - job_name: engine
+    static_configs:
+      - targets: ['api:3000', 'worker1:9100', 'worker2:9100']
