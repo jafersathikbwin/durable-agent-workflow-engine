@@ -23,6 +23,16 @@ describe('operations endpoints', () => {
     });
   });
 
+  it('sends hardening headers on the page and on JSON responses', async () => {
+    await withServer(async (base) => {
+      const page = await fetch(base);
+      expect(page.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(page.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
+      const health = await fetch(`${base}/healthz`);
+      expect(health.headers.get('x-content-type-options')).toBe('nosniff');
+    });
+  });
+
   it('answers 400 for malformed percent-encoding in a workflow id', async () => {
     await withServer(async (base) => {
       const res = await fetch(`${base}/workflows/%E0%A4%A`, { headers: { 'x-api-key': 'k' } });

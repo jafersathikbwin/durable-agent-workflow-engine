@@ -50,6 +50,17 @@ class HttpError extends Error {
 
 const MAX_BODY = 64 * 1024;
 
+const JSON_HEADERS = { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' };
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -144,7 +155,7 @@ export function createApi(o: ApiOptions) {
 
   const route = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const send = (status: number, body: unknown) => {
-      res.writeHead(status, { 'content-type': 'application/json' });
+      res.writeHead(status, JSON_HEADERS);
       res.end(JSON.stringify(body));
     };
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -155,8 +166,9 @@ export function createApi(o: ApiOptions) {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
-        'content-security-policy':
-          "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+        'content-security-policy': CSP,
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
       });
       return void res.end(page);
     }
@@ -250,7 +262,7 @@ export function createApi(o: ApiOptions) {
                 : 500;
         if (status === 500) log.error({ err: e }, 'request failed');
         if (res.headersSent) return void res.end();
-        res.writeHead(status, { 'content-type': 'application/json' });
+        res.writeHead(status, JSON_HEADERS);
         res.end(JSON.stringify({ error: status === 500 ? 'internal error' : e.message }));
       },
     );
