@@ -74,6 +74,14 @@ function parse<T extends z.ZodTypeAny>(schema: T, value: unknown): z.infer<T> {
   return res.data;
 }
 
+function decode(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    throw new HttpError(400, 'malformed percent-encoding in path');
+  }
+}
+
 const page = readFileSync(new URL('../ui/index.html', import.meta.url));
 
 const digest = (v: string) => createHash('sha256').update(v).digest();
@@ -188,7 +196,7 @@ export function createApi(o: ApiOptions) {
       return send(201, { id: publicId });
     }
 
-    const wf = await load(tenant, decodeURIComponent(rawId));
+    const wf = await load(tenant, decode(rawId));
     if (method === 'GET') {
       if (!action) {
         const pendingApproval =
@@ -199,7 +207,7 @@ export function createApi(o: ApiOptions) {
       if (action === 'audit') return send(200, auditTrail(await o.store.history(wf.id)));
       if (action === 'events') return stream(req, res, wf);
       if (action === 'query' && extra) {
-        return send(200, { value: await query(wf, decodeURIComponent(extra)) });
+        return send(200, { value: await query(wf, decode(extra)) });
       }
     }
     if (method === 'POST') {
