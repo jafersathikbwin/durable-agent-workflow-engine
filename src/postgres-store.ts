@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { log } from './log.js';
 import type { Commit, CommitResult, CreateResult, Leadership, Store } from './store.js';
 import type { EventData, HistoryEvent, Task, WorkflowRecord } from './types.js';
 
@@ -27,6 +28,8 @@ export class PostgresStore implements Store {
 
   constructor(url: string) {
     this.pool = new pg.Pool({ connectionString: url });
+    // Without a listener, an error on an idle client would crash the process.
+    this.pool.on('error', (err) => log.error({ err }, 'idle database client failed'));
   }
 
   async migrate(): Promise<void> {
@@ -43,16 +46,18 @@ export class PostgresStore implements Store {
 
   private async tx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
+    let broken = false;
     try {
       await client.query('BEGIN');
       const out = await fn(client);
       await client.query('COMMIT');
       return out;
     } catch (e) {
-      await client.query('ROLLBACK');
+      // A dead connection cannot roll back: keep the original error and drop the client.
+      await client.query('ROLLBACK').catch(() => (broken = true));
       throw e;
     } finally {
-      client.release();
+      client.release(broken);
     }
   }
 
