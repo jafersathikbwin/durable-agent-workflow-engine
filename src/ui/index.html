@@ -87,6 +87,8 @@
       let selected, abort;
       const headers = () => ({ 'x-api-key': $('key').value, 'content-type': 'application/json' });
       const show = (e) => {
+        // Switching workflows aborts the previous stream on purpose.
+        if (e?.name === 'AbortError') return;
         $('error').textContent = e ? e.message : '';
       };
 
@@ -96,8 +98,8 @@
           headers: headers(),
           body: body && JSON.stringify(body),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.statusText || 'request failed');
         return data;
       }
 
@@ -141,6 +143,9 @@
           headers: headers(),
           signal: abort.signal,
         });
+        if (!res.ok || !res.body) {
+          throw new Error('could not open event stream (' + res.status + ')');
+        }
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';
         for (;;) {
