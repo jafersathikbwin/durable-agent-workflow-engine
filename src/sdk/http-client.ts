@@ -27,8 +27,16 @@ export class HttpClient {
       headers: { 'x-api-key': this.apiKey, 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const data = (await res.json()) as T & { error?: string };
-    if (!res.ok) throw new ApiError(res.status, data.error ?? res.statusText);
+    const text = await res.text();
+    let data: (T & { error?: string }) | undefined;
+    try {
+      data = text ? (JSON.parse(text) as T & { error?: string }) : undefined;
+    } catch {
+      // Proxies and gateways may answer with plain text or HTML.
+    }
+    const reason = data?.error ?? (text.slice(0, 200) || res.statusText);
+    if (!res.ok) throw new ApiError(res.status, reason);
+    if (data === undefined) throw new ApiError(res.status, 'response was not valid JSON');
     return data;
   }
 
