@@ -12,7 +12,7 @@
     "api": "tsx src/main-api.ts",
     "worker": "tsx src/main-worker.ts",
     "ticket": "tsx examples/ticket.ts",
-    "build": "tsc -p tsconfig.build.json && cp -r src/ui dist/ui",
+    "build": "tsc -p tsconfig.build.json && node -e \"fs.cpSync('src/ui','dist/ui',{recursive:true})\"",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
