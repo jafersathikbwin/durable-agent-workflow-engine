@@ -233,7 +233,7 @@ export class Worker {
     if (!fn) throw new Error(`unknown activity: ${task.name}`);
     const { timeoutMs, heartbeatTimeoutMs } = task.options;
     const abort = new AbortController();
-    const timers: NodeJS.Timeout[] = [];
+    let deadline: NodeJS.Timeout | undefined;
     let beat: NodeJS.Timeout | undefined;
 
     const aborted = new Promise<never>((_, reject) => {
@@ -246,19 +246,17 @@ export class Worker {
       beat = setTimeout(() => fail('heartbeat timeout'), heartbeatTimeoutMs);
     };
 
-    if (timeoutMs) timers.push(setTimeout(() => fail('activity timeout'), timeoutMs));
+    if (timeoutMs) deadline = setTimeout(() => fail('activity timeout'), timeoutMs);
     heartbeat();
     // Keep the lease alive while this process is healthy.
-    timers.push(
-      setInterval(
-        () => {
-          this.o.store
-            .heartbeat(task.id, task.lockToken!, this.now(), this.leaseMs)
-            .then((ok) => ok || fail('lease lost'))
-            .catch((e: Error) => this.o.onError?.(e, task));
-        },
-        Math.max(10, this.leaseMs / 3),
-      ),
+    const lease = setInterval(
+      () => {
+        this.o.store
+          .heartbeat(task.id, task.lockToken!, this.now(), this.leaseMs)
+          .then((ok) => ok || fail('lease lost'))
+          .catch((e: Error) => this.o.onError?.(e, task));
+      },
+      Math.max(10, this.leaseMs / 3),
     );
 
     try {
@@ -272,7 +270,8 @@ export class Worker {
         aborted,
       ]);
     } finally {
-      timers.forEach(clearTimeout);
+      clearTimeout(deadline);
+      clearInterval(lease);
       clearTimeout(beat);
     }
   }
