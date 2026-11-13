@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { defineWorkflow } from '../sdk/define.js';
 import type { ActivityFn } from '../worker.js';
 import { budgetedLlm, llmActivity, type Budget } from './agent.js';
@@ -43,6 +44,8 @@ const TOOLS: ToolSpec[] = [
 ];
 
 const MAX_TURNS = 5;
+
+const orderLookup = z.object({ orderId: z.string().min(1).max(100) });
 
 export const supportTicketAgent = defineWorkflow<TicketInput, TicketResult>(
   'support-ticket-agent',
@@ -120,7 +123,10 @@ export function supportActivities(provider: LlmProvider) {
     llm: llmActivity(provider),
     claimTicket: async ({ ticketId }) => void claimed.add(ticketId),
     releaseTicket: async ({ ticketId }) => void claimed.delete(ticketId),
-    lookupOrder: async ({ orderId }) => ({ orderId, status: 'shipped' }),
+    lookupOrder: async (input) => {
+      const { orderId } = orderLookup.parse(input);
+      return { orderId, status: 'shipped' };
+    },
     // De-duplicated by idempotency key, as a real mail API should be.
     sendReply: async (mail, ctx) => {
       outbox.set(ctx.idempotencyKey, mail);
