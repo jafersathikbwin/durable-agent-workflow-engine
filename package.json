@@ -1,6 +1,18 @@
 {
   "name": "durable-agent-workflow-engine",
   "version": "1.0.0",
+  "description": "Temporal-style durable workflow engine for long-running AI agents, built in TypeScript on PostgreSQL.",
+  "private": true,
+  "license": "MIT",
+  "author": "Jafer Sathik B <jafersathikbwin@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jafersathikbwin/durable-agent-workflow-engine.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jafersathikbwin/durable-agent-workflow-engine/issues"
+  },
+  "homepage": "https://github.com/jafersathikbwin/durable-agent-workflow-engine#readme",
   "type": "module",
   "engines": {
     "node": ">=20"
