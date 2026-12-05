@@ -31,16 +31,9 @@ This engine records every step of a workflow in an append-only history, resumes 
 | **Interfaces** | REST and Server-Sent Events API, a web timeline page and a typed TypeScript client. |
 | **Observability** | OpenTelemetry traces, Prometheus metrics, a Grafana dashboard and JSON logs. |
 
-<!--
-SCREENSHOTS: add your own images to docs/images/, then remove the comment markers
-around this block. Capture them after `docker compose up -d --build` and `npm run ticket`.
-
 ## Screenshots
 
-| Workflow timeline (http://localhost:3000) | Grafana dashboard (http://localhost:3001) |
-|---|---|
-| <img src="docs/images/workflow-timeline.png" alt="Web timeline showing a support-ticket workflow awaiting approval"> | <img src="docs/images/grafana-dashboard.png" alt="Grafana dashboard with engine metrics"> |
--->
+<img src="docs/images/workflow-timeline.png" alt="Web timeline showing a support-ticket workflow awaiting approval">
 
 ## Tech Stack
 
