@@ -110,6 +110,8 @@ docs/adr/       architecture decision records
 ### Run the Full Stack with Docker Compose
 
 ```bash
+git clone https://github.com/jafersathikbwin/durable-agent-workflow-engine.git
+cd durable-agent-workflow-engine
 npm install
 docker compose up -d --build
 npm run ticket          # starts a support ticket and approves the draft
